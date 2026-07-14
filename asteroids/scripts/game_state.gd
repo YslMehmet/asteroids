@@ -1,0 +1,65 @@
+extends Node
+
+signal score_changed(new_score: int)
+signal lives_changed(new_lives: int)
+signal wave_changed(new_wave: int)
+signal player_died
+signal wave_cleared
+signal game_over
+
+const EXTRA_LIFE_THRESHOLD := 10000
+
+var score: int = 0
+var lives: int = 3
+var wave: int = 1
+var high_score: int = 0
+var asteroid_density: float = 1.0
+var asteroid_speed: float = 1.0
+
+var _next_extra_life: int = EXTRA_LIFE_THRESHOLD
+
+func _ready() -> void:
+	_load_high_score()
+
+func reset() -> void:
+	score = 0
+	lives = 3
+	wave = 1
+	_next_extra_life = EXTRA_LIFE_THRESHOLD
+	score_changed.emit(score)
+	lives_changed.emit(lives)
+	wave_changed.emit(wave)
+
+func add_score(points: int) -> void:
+	score += points
+	if score >= _next_extra_life:
+		_next_extra_life += EXTRA_LIFE_THRESHOLD
+		lives += 1
+		lives_changed.emit(lives)
+	score_changed.emit(score)
+	if score > high_score:
+		high_score = score
+		_save_high_score()
+
+func kill_player() -> void:
+	lives -= 1
+	lives_changed.emit(lives)
+	if lives <= 0:
+		game_over.emit()
+	else:
+		player_died.emit()
+
+func advance_wave() -> void:
+	wave += 1
+	wave_changed.emit(wave)
+	wave_cleared.emit()
+
+func _save_high_score() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("scores", "high_score", high_score)
+	cfg.save("user://scores.cfg")
+
+func _load_high_score() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://scores.cfg") == OK:
+		high_score = cfg.get_value("scores", "high_score", 0)

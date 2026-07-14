@@ -1,0 +1,101 @@
+extends RigidBody2D
+
+signal destroyed(pos: Vector2, size: int)
+
+enum Size { LARGE = 0, MEDIUM = 1, SMALL = 2 }
+
+const SPEEDS: Array = [65.0, 110.0, 165.0]
+const RADII: Array = [52.0, 28.0, 15.0]
+const POINTS: Array = [20, 50, 100]
+const VERT_COUNTS: Array = [12, 10, 8]
+
+var size: int = Size.LARGE
+
+func _ready() -> void:
+	add_to_group("asteroids")
+	# Mass scales with area so collisions transfer momentum believably
+	# (a large asteroid barely deflects off a small one).
+	mass = pow(RADII[size], 2.0) * 0.001
+	call_deferred("_build_shape")
+	var speed: float = SPEEDS[size] * randf_range(0.75, 1.4) * GameState.asteroid_speed
+	var angle := randf() * TAU
+	linear_velocity = Vector2(cos(angle), sin(angle)) * speed
+	angular_velocity = randf_range(-1.8, 1.8)
+
+func _build_shape() -> void:
+	var radius: float = RADII[size]
+	var count: int = VERT_COUNTS[size]
+	var verts := PackedVector2Array()
+	for i in count:
+		var a := (TAU / count) * i + randf_range(-0.25, 0.25)
+		var r := radius * randf_range(0.7, 1.3)
+		verts.append(Vector2(cos(a), sin(a)) * r)
+
+	# Rocky base with a bit of per-asteroid tint variation.
+	var tint := randf_range(-0.05, 0.05)
+	var base := Color(0.44 + tint, 0.42 + tint, 0.40 + tint)
+	var poly := Polygon2D.new()
+	poly.polygon = verts
+	poly.color = base
+	add_child(poly)
+
+	# Lit side: a smaller, brighter polygon offset toward the light (upper-left).
+	var lit := PackedVector2Array()
+	var light_dir := Vector2(-0.35, -0.35)
+	for v in verts:
+		lit.append(v * 0.72 + light_dir * radius * 0.28)
+	var lit_poly := Polygon2D.new()
+	lit_poly.polygon = lit
+	lit_poly.color = base.lightened(0.22)
+	add_child(lit_poly)
+
+	# Craters.
+	var crater_count: int = 2 + int(size == Size.LARGE)
+	for _i in crater_count:
+		var cr := randf_range(radius * 0.12, radius * 0.24)
+		var cd := randf_range(0.0, radius * 0.55)
+		var ca := randf() * TAU
+		var center := Vector2(cos(ca), sin(ca)) * cd
+		add_child(_make_circle(center, cr, base.darkened(0.28)))
+		add_child(_make_circle(center + Vector2(cr * 0.2, cr * 0.2), cr * 0.6, base.darkened(0.12)))
+
+	# Outline for silhouette definition.
+	var outline := Line2D.new()
+	outline.points = verts + PackedVector2Array([verts[0]])
+	outline.width = 2.0
+	outline.default_color = base.lightened(0.35)
+	outline.joint_mode = Line2D.LINE_JOINT_ROUND
+	outline.antialiased = true
+	add_child(outline)
+
+	var circle := CircleShape2D.new()
+	circle.radius = radius * 0.82
+	var col := CollisionShape2D.new()
+	col.shape = circle
+	add_child(col)
+
+func _make_circle(center: Vector2, radius: float, color: Color) -> Polygon2D:
+	var pts := PackedVector2Array()
+	var seg := 12
+	for i in seg:
+		var a := (TAU / seg) * i
+		pts.append(center + Vector2(cos(a), sin(a)) * radius)
+	var p := Polygon2D.new()
+	p.polygon = pts
+	p.color = color
+	return p
+
+func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
+	var vp := get_viewport_rect().size
+	var r: float = RADII[size]
+	var t := state.transform
+	if t.origin.x < -r: t.origin.x += vp.x + r * 2.0
+	elif t.origin.x > vp.x + r: t.origin.x -= vp.x + r * 2.0
+	if t.origin.y < -r: t.origin.y += vp.y + r * 2.0
+	elif t.origin.y > vp.y + r: t.origin.y -= vp.y + r * 2.0
+	state.transform = t
+
+func destroy() -> void:
+	GameState.add_score(POINTS[size])
+	destroyed.emit(global_position, size)
+	queue_free()

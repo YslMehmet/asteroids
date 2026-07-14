@@ -1,0 +1,104 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_main_menu"]
+[ext_resource type="PackedScene" path="res://scenes/starfield.tscn" id="2_starfield"]
+
+[node name="MainMenu" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_main_menu")
+
+[node name="Starfield" parent="." instance=ExtResource("2_starfield")]
+
+[node name="VBox" type="VBoxContainer" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -230.0
+offset_top = -230.0
+offset_right = 230.0
+offset_bottom = 230.0
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="VBox"]
+text = "ASTEROIDS"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 56
+
+[node name="Spacer" type="Control" parent="VBox"]
+custom_minimum_size = Vector2(0, 8)
+
+[node name="HighScoreLabel" type="Label" parent="VBox"]
+text = "HIGH SCORE  0"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 20
+modulate = Color(1, 0.9, 0.4, 1)
+
+[node name="Spacer2" type="Control" parent="VBox"]
+custom_minimum_size = Vector2(0, 12)
+
+[node name="SliderGrid" type="GridContainer" parent="VBox"]
+columns = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 10
+
+[node name="DensityLabel" type="Label" parent="VBox/SliderGrid"]
+text = "DENSITY"
+theme_override_font_sizes/font_size = 17
+custom_minimum_size = Vector2(90, 0)
+
+[node name="DensitySlider" type="HSlider" parent="VBox/SliderGrid"]
+custom_minimum_size = Vector2(240, 24)
+min_value = 0.25
+max_value = 3.0
+step = 0.25
+value = 1.0
+
+[node name="DensityValue" type="Label" parent="VBox/SliderGrid"]
+text = "1x"
+theme_override_font_sizes/font_size = 17
+custom_minimum_size = Vector2(46, 0)
+
+[node name="SpeedLabel" type="Label" parent="VBox/SliderGrid"]
+text = "SPEED"
+theme_override_font_sizes/font_size = 17
+
+[node name="SpeedSlider" type="HSlider" parent="VBox/SliderGrid"]
+custom_minimum_size = Vector2(240, 24)
+min_value = 0.25
+max_value = 3.0
+step = 0.25
+value = 1.0
+
+[node name="SpeedValue" type="Label" parent="VBox/SliderGrid"]
+text = "1x"
+theme_override_font_sizes/font_size = 17
+
+[node name="Spacer3" type="Control" parent="VBox"]
+custom_minimum_size = Vector2(0, 12)
+
+[node name="PlayButton" type="Button" parent="VBox"]
+text = "PLAY"
+custom_minimum_size = Vector2(200, 50)
+theme_override_font_sizes/font_size = 28
+
+[node name="QuitButton" type="Button" parent="VBox"]
+text = "QUIT"
+custom_minimum_size = Vector2(200, 50)
+theme_override_font_sizes/font_size = 24
+
+[node name="Spacer4" type="Control" parent="VBox"]
+custom_minimum_size = Vector2(0, 6)
+
+[node name="HintLabel" type="Label" parent="VBox"]
+text = "SPACE: Thrust     Mouse: Aim     LMB: Fire     SHIFT: Hyperspace     ESC: Pause"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 13
+modulate = Color(0.65, 0.65, 0.65, 1)
+
+[connection signal="pressed" from="VBox/PlayButton" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="VBox/QuitButton" to="." method="_on_quit_pressed"]
+[connection signal="value_changed" from="VBox/SliderGrid/DensitySlider" to="." method="_on_density_slider_value_changed"]
+[connection signal="value_changed" from="VBox/SliderGrid/SpeedSlider" to="." method="_on_speed_slider_value_changed"]

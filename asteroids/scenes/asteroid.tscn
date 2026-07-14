@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/asteroid.gd" id="1_asteroid"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_asteroid"]
+friction = 0.0
+bounce = 1.0
+
+[node name="Asteroid" type="RigidBody2D"]
+collision_layer = 1
+collision_mask = 1
+physics_material_override = SubResource("PhysicsMaterial_asteroid")
+gravity_scale = 0.0
+linear_damp_mode = 1
+linear_damp = 0.0
+angular_damp_mode = 1
+angular_damp = 0.0
+script = ExtResource("1_asteroid")
