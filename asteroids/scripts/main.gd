@@ -4,7 +4,10 @@ const ASTEROID_SCENE := preload("res://scenes/asteroid.tscn")
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 
 const INITIAL_ASTEROIDS := 4
-const SAFE_RADIUS := 160.0
+# How far past the screen edge wave asteroids first appear.
+const SPAWN_MARGIN := 90.0
+# Scatter around the ship's position so a wave doesn't converge on one point.
+const AIM_SPREAD := 90.0
 
 var _player: CharacterBody2D = null
 var _living_asteroids := 0
@@ -33,23 +36,32 @@ func _spawn_wave() -> void:
 	var count := maxi(1, int((INITIAL_ASTEROIDS + (GameState.wave - 1) * 2) * GameState.asteroid_density))
 	_living_asteroids = 0
 	var vp := get_viewport_rect().size
-	var safe_pos := _player.position if is_instance_valid(_player) else vp / 2.0
-	for _i in count:
-		var pos := _safe_spawn_pos(safe_pos, vp)
-		_spawn_asteroid(pos, 0)
+	# Aim every asteroid at where the ship is right now — its "last known
+	# location" at the moment the wave is created.
+	var target := _player.position if is_instance_valid(_player) else vp / 2.0
+	# Rotate the starting edge each wave so they don't always lead from the top.
+	var edge_offset := randi() % 4
+	for i in count:
+		_spawn_incoming_asteroid((i + edge_offset) % 4, target, vp)
 	AudioManager.start_heartbeat(count)
 
-func _safe_spawn_pos(safe_pos: Vector2, vp: Vector2) -> Vector2:
-	for _attempt in 20:
-		var pos := Vector2(randf_range(0, vp.x), randf_range(0, vp.y))
-		if pos.distance_to(safe_pos) >= SAFE_RADIUS:
-			return pos
-	return Vector2(randf_range(0, vp.x), randf_range(0, vp.y))
+# edge: 0 = top, 1 = right, 2 = bottom, 3 = left.
+func _spawn_incoming_asteroid(edge: int, target: Vector2, vp: Vector2) -> void:
+	var pos := Vector2.ZERO
+	match edge:
+		0: pos = Vector2(randf_range(0.0, vp.x), -SPAWN_MARGIN)
+		1: pos = Vector2(vp.x + SPAWN_MARGIN, randf_range(0.0, vp.y))
+		2: pos = Vector2(randf_range(0.0, vp.x), vp.y + SPAWN_MARGIN)
+		3: pos = Vector2(-SPAWN_MARGIN, randf_range(0.0, vp.y))
+	var aim := target + Vector2(randf_range(-AIM_SPREAD, AIM_SPREAD), randf_range(-AIM_SPREAD, AIM_SPREAD))
+	_spawn_asteroid(pos, 0, (aim - pos).normalized(), true)
 
-func _spawn_asteroid(pos: Vector2, sz: int) -> void:
+func _spawn_asteroid(pos: Vector2, sz: int, direction: Vector2 = Vector2.ZERO, incoming: bool = false) -> void:
 	var a: RigidBody2D = ASTEROID_SCENE.instantiate()
 	a.size = sz
 	a.position = pos
+	a.spawn_direction = direction
+	a.incoming = incoming
 	a.destroyed.connect(_on_asteroid_destroyed)
 	add_child(a)
 	_living_asteroids += 1

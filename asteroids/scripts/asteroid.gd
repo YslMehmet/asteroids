@@ -10,6 +10,12 @@ const POINTS: Array = [20, 50, 100]
 const VERT_COUNTS: Array = [12, 10, 8]
 
 var size: int = Size.LARGE
+# If non-zero, the asteroid launches along this direction instead of a random
+# one (used for wave asteroids flying in toward the ship). Set before add_child.
+var spawn_direction: Vector2 = Vector2.ZERO
+# True for asteroids spawned off-screen: screen-wrap is suppressed until the
+# asteroid has fully entered the play area, so it isn't teleported straight back.
+var incoming: bool = false
 
 func _ready() -> void:
 	add_to_group("asteroids")
@@ -18,8 +24,11 @@ func _ready() -> void:
 	mass = pow(RADII[size], 2.0) * 0.001
 	call_deferred("_build_shape")
 	var speed: float = SPEEDS[size] * randf_range(0.75, 1.4) * GameState.asteroid_speed
-	var angle := randf() * TAU
-	linear_velocity = Vector2(cos(angle), sin(angle)) * speed
+	var dir := spawn_direction
+	if dir == Vector2.ZERO:
+		var angle := randf() * TAU
+		dir = Vector2(cos(angle), sin(angle))
+	linear_velocity = dir.normalized() * speed
 	angular_velocity = randf_range(-1.8, 1.8)
 
 func _build_shape() -> void:
@@ -89,6 +98,13 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	var vp := get_viewport_rect().size
 	var r: float = RADII[size]
 	var t := state.transform
+	# An incoming asteroid starts off-screen; don't wrap it until it has fully
+	# entered the play area, otherwise it would teleport straight back out.
+	if incoming:
+		if t.origin.x >= r and t.origin.x <= vp.x - r \
+				and t.origin.y >= r and t.origin.y <= vp.y - r:
+			incoming = false
+		return
 	if t.origin.x < -r: t.origin.x += vp.x + r * 2.0
 	elif t.origin.x > vp.x + r: t.origin.x -= vp.x + r * 2.0
 	if t.origin.y < -r: t.origin.y += vp.y + r * 2.0
