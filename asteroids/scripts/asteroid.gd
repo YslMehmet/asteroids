@@ -1,6 +1,6 @@
 extends RigidBody2D
 
-signal destroyed(pos: Vector2, size: int)
+signal destroyed(pos: Vector2, size: int, split: bool, red: bool)
 
 enum Size { LARGE = 0, MEDIUM = 1, SMALL = 2 }
 
@@ -9,7 +9,14 @@ const RADII: Array = [52.0, 28.0, 15.0]
 const POINTS: Array = [20, 50, 100]
 const VERT_COUNTS: Array = [12, 10, 8]
 
+# A red asteroid is a rare, tough variant: it soaks up this many splitting hits
+# before it finally breaks apart, and drops a heart when it does.
+const RED_HITS := 3
+
 var size: int = Size.LARGE
+# When true this is a red asteroid (see RED_HITS). Set before add_child.
+var is_red: bool = false
+var _hits_left: int = RED_HITS
 # If non-zero, the asteroid launches along this direction instead of a random
 # one (used for wave asteroids flying in toward the ship). Set before add_child.
 var spawn_direction: Vector2 = Vector2.ZERO
@@ -40,9 +47,11 @@ func _build_shape() -> void:
 		var r := radius * randf_range(0.7, 1.3)
 		verts.append(Vector2(cos(a), sin(a)) * r)
 
-	# Rocky base with a bit of per-asteroid tint variation.
+	# Rocky base with a bit of per-asteroid tint variation. Red asteroids get a
+	# molten, unmistakably dangerous palette.
 	var tint := randf_range(-0.05, 0.05)
-	var base := Color(0.44 + tint, 0.42 + tint, 0.40 + tint)
+	var base := Color(0.62 + tint, 0.18 + tint, 0.16 + tint) if is_red \
+			else Color(0.44 + tint, 0.42 + tint, 0.40 + tint)
 	var poly := Polygon2D.new()
 	poly.polygon = verts
 	poly.color = base
@@ -111,7 +120,24 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	elif t.origin.y > vp.y + r: t.origin.y -= vp.y + r * 2.0
 	state.transform = t
 
-func destroy() -> void:
-	GameState.add_score(POINTS[size])
-	destroyed.emit(global_position, size)
+# split: whether this death spawns child asteroids. Rockets pass false to kill
+# the whole rock outright; bullets and crashes use the default splitting death.
+func destroy(split: bool = true) -> void:
+	# A red asteroid shrugs off ordinary (splitting) hits until it has taken
+	# RED_HITS of them. A rocket (split = false) still obliterates it outright.
+	if is_red and split and _hits_left > 1:
+		_hits_left -= 1
+		_flash_hit()
+		AudioManager.play_explosion(size)
+		return
+	GameState.add_score(POINTS[size] * (RED_HITS if is_red else 1))
+	destroyed.emit(global_position, size, split, is_red)
 	queue_free()
+
+# Brief bright pulse across every visual so a survived hit reads clearly.
+func _flash_hit() -> void:
+	for c in get_children():
+		if c is CanvasItem:
+			c.modulate = Color(1.9, 1.5, 1.5)
+			var tw := create_tween()
+			tw.tween_property(c, "modulate", Color.WHITE, 0.25)

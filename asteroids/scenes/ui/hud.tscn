@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/hearts_display.gd" id="2_hearts"]
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -13,16 +14,24 @@ offset_bottom = 78.0
 text = "SCORE  0"
 theme_override_font_sizes/font_size = 22
 
-[node name="LivesLabel" type="Label" parent="."]
+[node name="RocketsLabel" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 82.0
+offset_right = 320.0
+offset_bottom = 108.0
+text = "ROCKETS  0"
+theme_override_colors/font_color = Color(1, 0.66, 0.2, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="LivesDisplay" type="Control" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -220.0
+offset_left = -260.0
 offset_top = 46.0
 offset_right = -16.0
 offset_bottom = 78.0
-horizontal_alignment = 2
-text = "LIVES  3"
-theme_override_font_sizes/font_size = 22
+mouse_filter = 2
+script = ExtResource("2_hearts")
 
 [node name="WaveLabel" type="Label" parent="."]
 anchor_left = 0.5

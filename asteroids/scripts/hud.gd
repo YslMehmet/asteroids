@@ -5,8 +5,9 @@ const _BAR_WIDTH := 300.0
 const _BAR_HEIGHT := 24.0
 
 @onready var _score_label: Label = $ScoreLabel
-@onready var _lives_label: Label = $LivesLabel
+@onready var _lives_display: Control = $LivesDisplay
 @onready var _wave_label: Label = $WaveLabel
+@onready var _rockets_label: Label = $RocketsLabel
 @onready var _flash: ColorRect = $FlashOverlay
 @onready var _pause_menu: Control = $PauseMenu
 @onready var _pause_score: Label = $PauseMenu/Panel/VBox/ScoreLabel
@@ -22,14 +23,16 @@ func _ready() -> void:
 	GameState.wave_changed.connect(_on_wave_changed)
 	GameState.player_died.connect(_on_player_died)
 	GameState.powerups_changed.connect(_on_powerups_changed)
+	GameState.rockets_changed.connect(_on_rockets_changed)
 	_refresh_all()
 	_flash.visible = false
 	_pause_menu.visible = false
 
 func _refresh_all() -> void:
 	_score_label.text = "SCORE  %d" % GameState.score
-	_lives_label.text = "LIVES  %d" % GameState.lives
+	_lives_display.set_count(GameState.lives)
 	_wave_label.text = "WAVE  %d" % GameState.wave
+	_rockets_label.text = "ROCKETS  %d" % GameState.rockets
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.is_action_pressed("pause") and not event.echo:
@@ -52,10 +55,13 @@ func _on_score_changed(v: int) -> void:
 	_score_label.text = "SCORE  %d" % v
 
 func _on_lives_changed(v: int) -> void:
-	_lives_label.text = "LIVES  %d" % v
+	_lives_display.set_count(v)
 
 func _on_wave_changed(v: int) -> void:
 	_wave_label.text = "WAVE  %d" % v
+
+func _on_rockets_changed(v: int) -> void:
+	_rockets_label.text = "ROCKETS  %d" % v
 
 func _on_powerups_changed(active: Array) -> void:
 	var seen: Dictionary = {}

@@ -9,6 +9,12 @@ signal game_over
 # Emitted whenever the active power-up set changes or ticks down. `active` is an
 # array of { "type": int, "time_left": float, "duration": float }, newest last.
 signal powerups_changed(active: Array)
+signal rockets_changed(count: int)
+
+# Rockets granted per ammo pickup collected.
+const ROCKETS_PER_PICKUP := 2
+# Hard cap on how many rockets the player can stockpile.
+const MAX_ROCKETS := 5
 
 const EXTRA_LIFE_THRESHOLD := 10000
 
@@ -33,6 +39,7 @@ var score: int = 0
 var lives: int = 3
 var wave: int = 1
 var high_score: int = 0
+var rockets: int = 0
 var asteroid_density: float = 1.0
 var asteroid_speed: float = 1.0
 
@@ -60,11 +67,13 @@ func reset() -> void:
 	score = 0
 	lives = 3
 	wave = 1
+	rockets = 0
 	_next_extra_life = EXTRA_LIFE_THRESHOLD
 	clear_powerups()
 	score_changed.emit(score)
 	lives_changed.emit(lives)
 	wave_changed.emit(wave)
+	rockets_changed.emit(rockets)
 
 func has_powerup(type: int) -> bool:
 	return _powerups.has(type)
@@ -87,6 +96,23 @@ func _emit_powerups() -> void:
 			"duration": float(DURATIONS[type]),
 		})
 	powerups_changed.emit(active)
+
+func add_rockets(n: int) -> void:
+	rockets = mini(rockets + n, MAX_ROCKETS)
+	rockets_changed.emit(rockets)
+
+# Restores one life. Used by heart pickups dropped from red asteroids.
+func add_life() -> void:
+	lives += 1
+	lives_changed.emit(lives)
+
+# Consumes one rocket; returns false (and does nothing) if the magazine is empty.
+func use_rocket() -> bool:
+	if rockets <= 0:
+		return false
+	rockets -= 1
+	rockets_changed.emit(rockets)
+	return true
 
 func add_score(points: int) -> void:
 	score += points

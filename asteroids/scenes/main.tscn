@@ -17,6 +17,9 @@ one_shot = true
 [node name="PowerupTimer" type="Timer" parent="."]
 one_shot = true
 
+[node name="RocketTimer" type="Timer" parent="."]
+one_shot = true
+
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
 
 [node name="DevPanel" parent="." instance=ExtResource("4_dev")]

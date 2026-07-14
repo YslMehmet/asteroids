@@ -3,6 +3,7 @@ extends CharacterBody2D
 signal bullet_fired(bullet: Node2D)
 
 const BULLET_SCENE := preload("res://scenes/bullet.tscn")
+const ROCKET_SCENE := preload("res://scenes/rocket.tscn")
 const THRUST_POWER := 320.0
 const MAX_SPEED := 520.0
 const FIRE_COOLDOWN := 1.0 / 6.0
@@ -71,6 +72,10 @@ func _handle_input(delta: float) -> void:
 	if Input.is_action_pressed("fire") and _fire_timer <= 0.0:
 		_fire()
 
+	# RMB = fire a rocket, if any are in reserve
+	if Input.is_action_just_pressed("fire_rocket") and GameState.rockets > 0:
+		_fire_rocket()
+
 	# Shift = hyperspace
 	if Input.is_action_just_pressed("hyperspace"):
 		_hyperspace()
@@ -91,6 +96,16 @@ func _spawn_bullet(angle: float) -> void:
 	bullet.global_position = global_position + Vector2.UP.rotated(angle) * 24.0
 	bullet.rotation = angle
 	bullet_fired.emit(bullet)
+
+func _fire_rocket() -> void:
+	if not GameState.use_rocket():
+		return
+	var rocket: Node2D = ROCKET_SCENE.instantiate()
+	rocket.global_position = global_position + Vector2.UP.rotated(rotation) * 26.0
+	rocket.rotation = rotation
+	# Reuse the same channel the main scene listens on to add projectiles.
+	bullet_fired.emit(rocket)
+	AudioManager.play_shoot()
 
 func _hyperspace() -> void:
 	var vp := get_viewport_rect().size
@@ -155,4 +170,7 @@ func _on_hit_area_body_entered(body: Node2D) -> void:
 	if GameState.has_powerup(GameState.PowerUp.INVINCIBLE):
 		return
 	if body.is_in_group("asteroids"):
+		# The crash counts as one shot on the asteroid, then the ship dies.
+		if body.has_method("destroy"):
+			body.destroy()
 		_die()
