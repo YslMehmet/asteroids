@@ -2,6 +2,14 @@ extends Node2D
 
 const ASTEROID_SCENE := preload("res://scenes/asteroid.tscn")
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
+const POWERUP_SCENE := preload("res://scenes/powerup.tscn")
+
+# Power-ups appear on a timer at a random spot, waiting a randomised gap in this
+# range between spawns so they stay a spaced-out treat rather than a constant.
+const POWERUP_SPAWN_MIN := 18.0
+const POWERUP_SPAWN_MAX := 30.0
+# Keep spawns clear of the screen edges so pickups don't appear half off-screen.
+const POWERUP_SPAWN_MARGIN := 80.0
 
 const INITIAL_ASTEROIDS := 4
 # How far past the screen edge wave asteroids first appear.
@@ -14,6 +22,7 @@ var _living_asteroids := 0
 var _game_over := false
 
 @onready var _spawn_timer: Timer = $SpawnTimer
+@onready var _powerup_timer: Timer = $PowerupTimer
 
 func _ready() -> void:
 	GameState.reset()
@@ -21,8 +30,10 @@ func _ready() -> void:
 	GameState.game_over.connect(_on_game_over)
 	GameState.wave_cleared.connect(_on_wave_cleared)
 	_spawn_timer.timeout.connect(_on_spawn_timer_timeout)
+	_powerup_timer.timeout.connect(_on_powerup_timer_timeout)
 	_spawn_player()
 	_spawn_wave()
+	_schedule_powerup()
 
 func _spawn_player() -> void:
 	if is_instance_valid(_player):
@@ -76,6 +87,27 @@ func _on_asteroid_destroyed(pos: Vector2, sz: int) -> void:
 			_spawn_asteroid(pos + offset, sz + 1)
 	AudioManager.update_heartbeat_rate(_living_asteroids)
 	_check_wave_clear()
+
+func _schedule_powerup() -> void:
+	_powerup_timer.start(randf_range(POWERUP_SPAWN_MIN, POWERUP_SPAWN_MAX))
+
+func _on_powerup_timer_timeout() -> void:
+	if _game_over:
+		return
+	_spawn_powerup()
+	_schedule_powerup()
+
+func _spawn_powerup() -> void:
+	var vp := get_viewport_rect().size
+	var pos := Vector2(
+		randf_range(POWERUP_SPAWN_MARGIN, vp.x - POWERUP_SPAWN_MARGIN),
+		randf_range(POWERUP_SPAWN_MARGIN, vp.y - POWERUP_SPAWN_MARGIN))
+	var pu: Area2D = POWERUP_SCENE.instantiate()
+	pu.position = pos
+	# Which power-up drops is completely random.
+	var types: Array = GameState.PowerUp.values()
+	pu.type = types[randi() % types.size()]
+	add_child(pu)
 
 func _spawn_debris(pos: Vector2) -> void:
 	var p := CPUParticles2D.new()

@@ -8,6 +8,8 @@ const MAX_SPEED := 520.0
 const FIRE_COOLDOWN := 1.0 / 6.0
 const INVINCIBILITY_TIME := 3.0
 const BLINK_INTERVAL := 0.1
+# Side barrels of the spread power-up fire this far off the main shot.
+const SPREAD_ANGLE := deg_to_rad(15.0)
 
 var _fire_timer := 0.0
 var _invincible := false
@@ -19,15 +21,21 @@ var _dead := false
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 @onready var _hit_area: Area2D = $HitArea
 
+var _shield: Line2D
+
 func _ready() -> void:
 	add_to_group("player")
 	_ship.thrusting = false
 	_hit_area.body_entered.connect(_on_hit_area_body_entered)
+	_shield = _make_shield()
+	add_child(_shield)
+	_shield.visible = false
 
 func _physics_process(delta: float) -> void:
 	_tick_timers(delta)
 	_handle_input(delta)
 	_wrap_position()
+	_shield.visible = GameState.has_powerup(GameState.PowerUp.INVINCIBLE)
 	move_and_slide()
 
 func _tick_timers(delta: float) -> void:
@@ -69,17 +77,26 @@ func _handle_input(delta: float) -> void:
 
 func _fire() -> void:
 	_fire_timer = FIRE_COOLDOWN
-	var bullet: Node2D = BULLET_SCENE.instantiate()
-	bullet.global_position = global_position + Vector2.UP.rotated(rotation) * 24.0
-	bullet.rotation = rotation
-	bullet_fired.emit(bullet)
+	if GameState.has_powerup(GameState.PowerUp.SPREAD):
+		# Centre shot plus two barrels fanned 15° to either side.
+		_spawn_bullet(rotation - SPREAD_ANGLE)
+		_spawn_bullet(rotation)
+		_spawn_bullet(rotation + SPREAD_ANGLE)
+	else:
+		_spawn_bullet(rotation)
 	AudioManager.play_shoot()
+
+func _spawn_bullet(angle: float) -> void:
+	var bullet: Node2D = BULLET_SCENE.instantiate()
+	bullet.global_position = global_position + Vector2.UP.rotated(angle) * 24.0
+	bullet.rotation = angle
+	bullet_fired.emit(bullet)
 
 func _hyperspace() -> void:
 	var vp := get_viewport_rect().size
 	position = Vector2(randf_range(60.0, vp.x - 60.0), randf_range(60.0, vp.y - 60.0))
 	velocity = Vector2.ZERO
-	if randf() < 0.1:
+	if randf() < 0.1 and not GameState.has_powerup(GameState.PowerUp.INVINCIBLE):
 		_die()
 
 func _wrap_position() -> void:
@@ -103,10 +120,27 @@ func _end_invincibility() -> void:
 	_ship.thrusting = false
 	_collision.set_deferred("disabled", false)
 
+func _make_shield() -> Line2D:
+	# Cyan bubble that appears while the invincibility power-up is active.
+	var line := Line2D.new()
+	var pts := PackedVector2Array()
+	var seg := 28
+	var r := 34.0
+	for i in seg + 1:
+		var a := TAU * i / seg
+		pts.append(Vector2(cos(a), sin(a)) * r)
+	line.points = pts
+	line.width = 2.5
+	line.default_color = Color(0.45, 0.75, 1.0, 0.7)
+	line.joint_mode = Line2D.LINE_JOINT_ROUND
+	line.antialiased = true
+	return line
+
 func _die() -> void:
 	if _dead:
 		return
 	_dead = true
+	_shield.visible = false
 	_ship.visible = false
 	_ship.thrusting = false
 	AudioManager.play_thrust(false)
@@ -116,6 +150,9 @@ func _die() -> void:
 
 func _on_hit_area_body_entered(body: Node2D) -> void:
 	if _invincible or _dead:
+		return
+	# The invincibility power-up shrugs off asteroid impacts entirely.
+	if GameState.has_powerup(GameState.PowerUp.INVINCIBLE):
 		return
 	if body.is_in_group("asteroids"):
 		_die()

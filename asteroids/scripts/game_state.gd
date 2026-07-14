@@ -6,8 +6,19 @@ signal wave_changed(new_wave: int)
 signal player_died
 signal wave_cleared
 signal game_over
+# Emitted whenever the active power-up set changes or ticks down. `active` is an
+# array of { "type": int, "time_left": float, "duration": float }, newest last.
+signal powerups_changed(active: Array)
 
 const EXTRA_LIFE_THRESHOLD := 10000
+
+enum PowerUp { SPREAD, INVINCIBLE }
+
+# How long each power-up lasts once collected.
+const DURATIONS := {
+	PowerUp.SPREAD: 12.0,
+	PowerUp.INVINCIBLE: 8.0,
+}
 
 var score: int = 0
 var lives: int = 3
@@ -16,19 +27,57 @@ var high_score: int = 0
 var asteroid_density: float = 1.0
 var asteroid_speed: float = 1.0
 
+# type(int) -> remaining seconds. Multiple types can be active at once (stacking).
+var _powerups: Dictionary = {}
+
 var _next_extra_life: int = EXTRA_LIFE_THRESHOLD
 
 func _ready() -> void:
 	_load_high_score()
+
+func _process(delta: float) -> void:
+	if _powerups.is_empty():
+		return
+	var expired: Array = []
+	for type in _powerups:
+		_powerups[type] -= delta
+		if _powerups[type] <= 0.0:
+			expired.append(type)
+	for type in expired:
+		_powerups.erase(type)
+	_emit_powerups()
 
 func reset() -> void:
 	score = 0
 	lives = 3
 	wave = 1
 	_next_extra_life = EXTRA_LIFE_THRESHOLD
+	clear_powerups()
 	score_changed.emit(score)
 	lives_changed.emit(lives)
 	wave_changed.emit(wave)
+
+func has_powerup(type: int) -> bool:
+	return _powerups.has(type)
+
+func grant_powerup(type: int) -> void:
+	# Re-collecting an active type simply refreshes it to full duration.
+	_powerups[type] = float(DURATIONS[type])
+	_emit_powerups()
+
+func clear_powerups() -> void:
+	_powerups.clear()
+	_emit_powerups()
+
+func _emit_powerups() -> void:
+	var active: Array = []
+	for type in _powerups:
+		active.append({
+			"type": type,
+			"time_left": _powerups[type],
+			"duration": float(DURATIONS[type]),
+		})
+	powerups_changed.emit(active)
 
 func add_score(points: int) -> void:
 	score += points
@@ -44,6 +93,7 @@ func add_score(points: int) -> void:
 func kill_player() -> void:
 	lives -= 1
 	lives_changed.emit(lives)
+	clear_powerups()
 	if lives <= 0:
 		game_over.emit()
 	else:
