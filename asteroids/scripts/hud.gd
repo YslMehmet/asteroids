@@ -110,19 +110,13 @@ func _make_bar() -> Control:
 func _update_bar(bar: Control, type: int, time_left: float, duration: float) -> void:
 	var fill: ColorRect = bar.get_node("Fill")
 	var label: Label = bar.get_node("Label")
-	label.text = _powerup_name(type)
+	label.text = GameState.powerup_name(type)
 	var ratio := clampf(time_left / duration, 0.0, 1.0)
 	var full_w := _BAR_WIDTH - _BAR_PAD * 2.0
 	fill.offset_left = _BAR_PAD
 	fill.offset_right = _BAR_PAD + full_w * ratio
 	# Each power-up keeps its own colour, shading to amber as it runs low.
 	fill.color = _powerup_color(type).lerp(Color(0.95, 0.6, 0.15, 0.9), 1.0 - ratio)
-
-func _powerup_name(type: int) -> String:
-	match type:
-		GameState.PowerUp.SPREAD: return "SPREAD SHOT"
-		GameState.PowerUp.INVINCIBLE: return "INVINCIBLE"
-		_: return "POWER-UP"
 
 func _powerup_color(type: int) -> Color:
 	match type:

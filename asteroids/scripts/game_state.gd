@@ -20,6 +20,15 @@ const DURATIONS := {
 	PowerUp.INVINCIBLE: 8.0,
 }
 
+# Human-readable names, shared by the HUD and the developer panel.
+const NAMES := {
+	PowerUp.SPREAD: "SPREAD SHOT",
+	PowerUp.INVINCIBLE: "INVINCIBLE",
+}
+
+func powerup_name(type: int) -> String:
+	return NAMES.get(type, "POWER-UP")
+
 var score: int = 0
 var lives: int = 3
 var wave: int = 1

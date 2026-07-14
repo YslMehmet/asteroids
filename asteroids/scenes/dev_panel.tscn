@@ -1,0 +1,21 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dev_panel.gd" id="1_dev"]
+
+[node name="DevPanel" type="CanvasLayer"]
+layer = 2
+script = ExtResource("1_dev")
+
+[node name="Bar" type="ColorRect" parent="."]
+anchor_right = 1.0
+offset_bottom = 34.0
+color = Color(0.08, 0.09, 0.12, 0.92)
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="Bar"]
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_right = -12.0
+theme_override_constants/separation = 22
+alignment = 0
+mouse_filter = 2

@@ -7,9 +7,9 @@ script = ExtResource("1_hud")
 
 [node name="ScoreLabel" type="Label" parent="."]
 offset_left = 16.0
-offset_top = 16.0
+offset_top = 46.0
 offset_right = 320.0
-offset_bottom = 48.0
+offset_bottom = 78.0
 text = "SCORE  0"
 theme_override_font_sizes/font_size = 22
 
@@ -17,9 +17,9 @@ theme_override_font_sizes/font_size = 22
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -220.0
-offset_top = 16.0
+offset_top = 46.0
 offset_right = -16.0
-offset_bottom = 48.0
+offset_bottom = 78.0
 horizontal_alignment = 2
 text = "LIVES  3"
 theme_override_font_sizes/font_size = 22
@@ -28,9 +28,9 @@ theme_override_font_sizes/font_size = 22
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -100.0
-offset_top = 16.0
+offset_top = 46.0
 offset_right = 100.0
-offset_bottom = 48.0
+offset_bottom = 78.0
 horizontal_alignment = 1
 text = "WAVE  1"
 theme_override_font_sizes/font_size = 22
@@ -39,9 +39,9 @@ theme_override_font_sizes/font_size = 22
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -150.0
-offset_top = 52.0
+offset_top = 82.0
 offset_right = 150.0
-offset_bottom = 220.0
+offset_bottom = 250.0
 mouse_filter = 2
 theme_override_constants/separation = 6
 
